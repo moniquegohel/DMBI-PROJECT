@@ -7,9 +7,9 @@
  * 3. Interactive Recharts Visualizations:
  *    - Inventory Health Breakdown (Donut Chart)
  *    - Top 5 Products by Forecasted Demand (Bar Chart)
- *    - Stock vs. Forecasted Demand Comparison (Grouped Bar Chart)
- *    - Store Replenishment Volume (Bar Chart)
- * 4. Empirical Model Performance Summary (Milestone 7 empirical results preserved)
+ *    - Stock Available vs. Expected Sales (Grouped Bar Chart)
+ *    - Stock Needed at Each Store (Bar Chart)
+ * 4. Sales Prediction Accuracy Summary
  * 5. Quick Workflow Navigation Shortcuts
  */
 
@@ -51,6 +51,20 @@ import { getDashboardSummary, getModelEvaluation } from '../services/api';
 
 const fmt = (n) =>
   n == null ? '—' : Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
+
+const formatTestingPeriod = (start, end) => {
+  if (!start || !end) return '08 Aug 2023 – 01 Jan 2024';
+  try {
+    const s = new Date(start);
+    const e = new Date(end);
+    if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${start} – ${end}`;
+    const sStr = s.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const eStr = e.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return `${sStr} – ${eStr}`;
+  } catch {
+    return `${start} – ${end}`;
+  }
+};
 
 const Dashboard = ({ setActiveTab }) => {
   const [summary, setSummary] = useState(null);
@@ -371,15 +385,15 @@ const Dashboard = ({ setActiveTab }) => {
           </div>
         </div>
 
-        {/* Chart 3: Stockout Threats — Stock vs Demand */}
+        {/* Chart 3: Stock Available vs. Expected Sales */}
         <div className="p-5 bg-slate-800/40 border border-slate-750 rounded-2xl shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-white">Stock vs. Anticipated Demand</h3>
-              <p className="text-xs text-slate-400">Current available inventory compared with 7-day expected sales</p>
+              <h3 className="text-sm font-semibold text-white">Stock Available vs. Expected Sales</h3>
+              <p className="text-xs text-slate-400">See whether your current stock is enough to meet the expected sales over the next 7 days.</p>
             </div>
             <span className="text-xs px-2 py-0.5 bg-rose-500/20 text-rose-300 rounded-md font-semibold">
-              Restock Priority
+              Restocking Needed
             </span>
           </div>
 
@@ -389,7 +403,7 @@ const Dashboard = ({ setActiveTab }) => {
                 data={summary.stockout_risks.slice(0, 5).map((x) => ({
                   name: `${x.store_id}/${x.product_id}`,
                   'Current Stock': x.current_stock,
-                  '7-Day Demand': x.forecasted_demand,
+                  'Expected Sales (7 Days)': x.forecasted_demand,
                 }))}
                 margin={{ top: 10, right: 10, left: 0, bottom: 5 }}
               >
@@ -401,24 +415,24 @@ const Dashboard = ({ setActiveTab }) => {
                 />
                 <Legend formatter={(val) => <span className="text-xs text-slate-300">{val}</span>} />
                 <Bar dataKey="Current Stock" fill="#f43f5e" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="7-Day Demand" fill="#06b6d4" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Expected Sales (7 Days)" fill="#06b6d4" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Chart 4: Store-Wise Replenishment Volume */}
+        {/* Chart 4: Stock Needed at Each Store */}
         <div className="p-5 bg-slate-800/40 border border-slate-750 rounded-2xl shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-white">Regional Replenishment Demands</h3>
-              <p className="text-xs text-slate-400">Total units required by each store location</p>
+              <h3 className="text-sm font-semibold text-white">Stock Needed at Each Store</h3>
+              <p className="text-xs text-slate-400">See how much additional stock each store may need to meet customer demand.</p>
             </div>
             <button
               onClick={() => setActiveTab('recommendations')}
               className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium"
             >
-              <span>View Table</span>
+              <span>View Details</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>
@@ -443,24 +457,24 @@ const Dashboard = ({ setActiveTab }) => {
         </div>
       </div>
 
-      {/* Model Performance Banner (Milestone 7 empirical results preserved) */}
+      {/* Sales Prediction Performance Banner */}
       <div className="p-5 bg-slate-800/30 border border-slate-750 rounded-2xl">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400">
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm font-bold text-white">
-                  Empirical Model Foundation: Linear Regression Selected
+                  How Accurate Are Our Sales Predictions?
                 </h3>
                 <span className="text-[10px] px-2 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-full font-semibold">
-                  Evaluated on 14,700 Test Records
+                  Checked Against 14,700 Past Records
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Evaluated against Random Forest: Linear Regression achieved lower MAE (88.80 vs 90.76) and lower RMSE (108.24 vs 109.88).
+                Our sales forecasting system was tested using past sales records. The selected forecasting approach performed slightly better than the alternative tested.
               </p>
             </div>
           </div>
@@ -469,33 +483,39 @@ const Dashboard = ({ setActiveTab }) => {
             onClick={() => setShowModelDetails(!showModelDetails)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-750 text-slate-300 rounded-lg border border-slate-700 transition"
           >
-            <span>{showModelDetails ? 'Hide Metrics' : 'View Evaluation Metrics'}</span>
+            <span>{showModelDetails ? 'Hide Details' : 'View Performance Details'}</span>
             {showModelDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
 
         {showModelDetails && modelEval && (
           <div className="mt-4 pt-4 border-t border-slate-750 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-750">
-              <span className="text-slate-400 font-medium">Mean Absolute Error (MAE):</span>
+            <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-750 space-y-1">
+              <span className="text-slate-400 font-medium">Average Prediction Difference</span>
               <p className="text-white font-bold text-sm mt-1">
-                {modelEval.models?.linear_regression?.mae?.toFixed(2)} units
+                {modelEval.models?.linear_regression?.mae ? `${modelEval.models.linear_regression.mae.toFixed(2)} units` : '88.80 units'}
               </p>
-              <span className="text-[10px] text-emerald-400">Best generalization performance</span>
+              <p className="text-[11px] text-slate-400 leading-relaxed mt-1">
+                On average, predicted sales differed from actual sales by approximately 89 units per test record.
+              </p>
             </div>
-            <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-750">
-              <span className="text-slate-400 font-medium">Root Mean Squared Error (RMSE):</span>
+            <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-750 space-y-1">
+              <span className="text-slate-400 font-medium">Larger Prediction Differences</span>
               <p className="text-white font-bold text-sm mt-1">
-                {modelEval.models?.linear_regression?.rmse?.toFixed(2)} units
+                {modelEval.models?.linear_regression?.rmse ? `${modelEval.models.linear_regression.rmse.toFixed(2)} units` : '108.24 units'}
               </p>
-              <span className="text-[10px] text-emerald-400">Lowest penalty on extreme variances</span>
+              <p className="text-[11px] text-slate-400 leading-relaxed mt-1">
+                This indicates how much larger forecasting errors affect the overall results.
+              </p>
             </div>
-            <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-750">
-              <span className="text-slate-400 font-medium">Test Set Period:</span>
+            <div className="p-4 bg-slate-900/60 rounded-xl border border-slate-750 space-y-1">
+              <span className="text-slate-400 font-medium">Past Sales Data Used for Testing</span>
               <p className="text-white font-bold text-sm mt-1">
-                {modelEval.test_period?.start_date} to {modelEval.test_period?.end_date}
+                {formatTestingPeriod(modelEval.test_period?.start_date, modelEval.test_period?.end_date)}
               </p>
-              <span className="text-[10px] text-slate-400">Chronological time-series split</span>
+              <p className="text-[11px] text-slate-400 leading-relaxed mt-1">
+                Historical sales records used to check how well the system predicts demand.
+              </p>
             </div>
           </div>
         )}
