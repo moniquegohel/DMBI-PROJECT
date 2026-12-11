@@ -1,7 +1,14 @@
 {
-  "date": "Date",
+  "date": "Units Sold",
   "store_id": "Store ID",
   "product_id": "Product ID",
   "units_sold": "Units Sold",
-  "inventory_level": "Inventory Level"
+  "inventory_level": "Category",
+  "units_ordered": "Category",
+  "price": "Price",
+  "discount": "Discount",
+  "promotion": "Holiday/Promotion",
+  "weather": "Weather Condition",
+  "category": "Category",
+  "region": "Region"
 }
